@@ -1,0 +1,65 @@
+Imports LDN_DADOS20
+
+Public Class TAB012ADocumentosRegra
+    Private db As New TAB012A
+
+    Public Property CodigoCliente As Integer
+    Public Property TipoDocumento As Modelos.TipoDeDocumento
+    Public Property NomeDocumento As String
+    Public Property Documento As Byte()
+    Public Property Usuario As String
+    Public Property DataInclusao As Date
+
+
+    Public Sub Gravar(ByVal CodigoCliente As Integer,
+                      ByVal TipoDocumento As Modelos.TipoDeDocumento,
+                      ByVal NomeDocumento As String,
+                      ByVal Documento As Byte(),
+                      ByVal Usuario As String,
+                      ByVal DataInclusao As Date)
+
+        db.Gravar(CodigoCliente, CType(TipoDocumento, Byte), NomeDocumento, Documento, Usuario, DataInclusao)
+    End Sub
+
+
+    Public Sub Deletar(ByVal CodigoCliente As Integer, ByVal NomeDocumento As String)
+        db.Excluir(CodigoCliente, NomeDocumento)
+    End Sub
+
+
+    ' 🔹 Retorna apenas 1 documento específico
+    Public Sub SelecionarUm(CodigoCliente As Integer, NomeDocumento As String)
+        Dim dt As DataTable = db.RetornarUm(CodigoCliente, NomeDocumento)
+
+        If dt.Rows.Count > 0 Then
+            Dim dr As DataRow = dt.Rows(0)
+            Me.CodigoCliente = CInt(dr("CodigoCliente"))
+            Me.TipoDocumento = CType(CByte(dr("TipoDocumento")), Modelos.TipoDeDocumento)
+            Me.NomeDocumento = dr("NomeDocumento").ToString()
+            Me.Documento = If(IsDBNull(dr("Documento")), Nothing, CType(dr("Documento"), Byte()))
+            Me.Usuario = dr("Usuario").ToString()
+            Me.DataInclusao = CDate(dr("DataInclusao"))
+        End If
+    End Sub
+
+
+    ' 🔹 Retorna todos os documentos
+    Public Function SelecionarTodos() As List(Of TAB012ADocumentosRegra)
+        Dim lista As New List(Of TAB012ADocumentosRegra)()
+        Dim dt As DataTable = db.RetornarTodos()
+
+        For Each dr As DataRow In dt.Rows
+            Dim doc As New TAB012ADocumentosRegra() With {
+                .CodigoCliente = dr.Field(Of Integer)("CodigoCliente"),
+                .TipoDocumento = CType(dr.Field(Of Byte)("TipoDocumento"), Modelos.TipoDeDocumento),
+                .NomeDocumento = dr.Field(Of String)("NomeDocumento"),
+                .Documento = If(dr.IsNull("Documento"), Nothing, dr.Field(Of Byte())("Documento")),
+                .Usuario = dr.Field(Of String)("Usuario"),
+                .DataInclusao = dr.Field(Of Date)("DataInclusao")
+            }
+            lista.Add(doc)
+        Next
+
+        Return lista
+    End Function
+End Class

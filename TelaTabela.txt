@@ -1,0 +1,142 @@
+Imports System.IO
+Imports System.Linq
+Imports LDN_REGRAS
+
+Public Class TelaTabelaFull
+
+#Region "Inicialização"
+    Public Sub New()
+        InitializeComponent()
+        Me.MaximizeBox = False
+
+        ' Inicializa ComboBox de tipos de documentos
+        cmbPortasTexto.DataSource = Modelos.PegaListaDoModelo(GetType(Modelos.TipoDeDocumento))
+        cmbPortasTexto.DisplayMember = "Texto"
+        cmbPortasTexto.ValueMember = "Valor"
+        cmbPortasTexto.SelectedValue = Modelos.TipoDeDocumento.Contrato_Social
+
+        ' Nome do documento inicial
+        TextBox1.Text = "Contrato Social"
+        TextBox1.ReadOnly = True
+
+
+        CarregaGrid()
+    End Sub
+#End Region
+
+#Region "Função Auxiliar"
+    Private Sub CarregaGrid()
+        With DataGrid
+            .Rows.Clear()
+            .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None
+            If .Columns.Count = 0 Then
+                .AutoGenerateColumns = False
+                Dim col As Integer = 0
+
+                .Columns.Add("TipoDocumento", "Tipo de Documento")
+                .Columns(col).Width = 120
+                .Columns(col).ReadOnly = True
+                col += 1
+
+                .Columns.Add("NomeDocumento", "Nome do Documento")
+                .Columns(col).Width = 180
+                .Columns(col).ReadOnly = True
+                col += 1
+
+                .Columns.Add("Usuario", "Usuario")
+                .Columns(col).Width = 120
+                .Columns(col).ReadOnly = True
+                col += 1
+
+                .Columns.Add("DataInclusao", "Data do Cadastro")
+                .Columns(col).Width = 100
+                .Columns(col).ReadOnly = True
+                col += 1
+            End If
+        End With
+
+        ' Carrega os documentos do cliente selecionado
+        Dim regra As New TAB012ADocumentosRegra()
+        Dim lista = regra.SelecionarTodos().Where(Function(d) d.CodigoCliente = CmpCliente1.BoxCliente.Valor)
+        For Each doc As TAB012ADocumentosRegra In lista
+            DataGrid.Rows.Add(doc.TipoDocumento, doc.NomeDocumento, doc.Usuario, doc.DataInclusao.ToShortDateString())
+        Next
+    End Sub
+#End Region
+
+#Region "Botões"
+
+    Private Sub btnGravar_Click(sender As Object, e As EventArgs) Handles btnGravar.Click
+        ' Validações
+        If CmpCliente1.BoxCliente.Valor = 0 Then
+            MessageBox.Show("O código do cliente deve ser preenchido!", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
+        If TextBox1.Text = "" Then
+            MessageBox.Show("O nome do documento deve ser preenchido!", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
+        Dim ms As New MemoryStream()
+        If boxPicture.Image IsNot Nothing Then
+            boxPicture.Image.Save(ms, boxPicture.Image.RawFormat)
+        End If
+
+        Dim doc As New TAB012ADocumentosRegra()
+        doc.Gravar(
+            CmpCliente1.BoxCliente.Valor,
+            cmbPortasTexto.SelectedValue,
+            TextBox1.Text,
+            ms.ToArray(),
+            txtUsuario.Text,
+            DateTime.Now
+        )
+
+
+        CarregaGrid()
+
+        boxPicture.Image = Nothing
+    End Sub
+
+    Private Sub btnRemover_Click(sender As Object, e As EventArgs) Handles btnSair.Click
+        Me.Close()
+    End Sub
+
+    Private Sub Button2_Click(sender As Object, e As EventArgs) Handles Button2.Click
+        Dim ofd As New OpenFileDialog()
+        ofd.Filter = "Arquivos de imagem|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Todos os arquivos|*.*"
+        ofd.Title = "Selecione um documento"
+
+        If ofd.ShowDialog() = DialogResult.OK Then
+            Try
+                boxPicture.Image = Image.FromFile(ofd.FileName)
+                boxPicture.SizeMode = PictureBoxSizeMode.Zoom
+            Catch ex As Exception
+                MessageBox.Show("Erro ao carregar imagem: " & ex.Message)
+            End Try
+        End If
+    End Sub
+#End Region
+
+#Region "ComboBox"
+
+    Private Sub cmbPortasTexto_SelectedValueChanged(sender As Object, e As EventArgs) Handles cmbPortasTexto.SelectedValueChanged
+        Try
+            If cmbPortasTexto.SelectedValue = Modelos.TipoDeDocumento.Contrato_Social Then
+                TextBox1.Text = "Contrato Social"
+                TextBox1.ReadOnly = True
+            Else
+                TextBox1.Text = ""
+                TextBox1.ReadOnly = False
+            End If
+        Catch ex As Exception
+
+        End Try
+
+    End Sub
+#End Region
+
+
+
+End Class
